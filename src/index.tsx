@@ -60,7 +60,14 @@ export interface AdvertiseOptions {
   txPowerLevel?: TxPowerLevel;
   connectable?: boolean;
   includeDeviceName?: boolean;
+  /** Put the TX power level (AD type 0x0A) in the advertisement. Android only. */
   includeTxPowerLevel?: boolean;
+  /**
+   * Put the TX power level in the scan response instead, for when the 31-byte
+   * advertisement is already full. Scanning centrals still see it (e.g.
+   * ble-plx `Device.txPowerLevel`). Android only; iOS can't set TX power.
+   */
+  txPowerInScanResponse?: boolean;
   manufacturerId?: number;
   manufacturerData?: Buffer;
 }

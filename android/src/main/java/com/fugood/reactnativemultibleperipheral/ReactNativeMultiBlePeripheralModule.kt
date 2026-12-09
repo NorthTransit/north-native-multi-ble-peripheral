@@ -477,7 +477,15 @@ class ReactNativeMultiBlePeripheralModule(reactContext: ReactApplicationContext)
 
     val connectable = Utils.get<Boolean>(options, "connectable", true)
     val includeDeviceName = Utils.get<Boolean>(options, "includeDeviceName", true)
-    val includeTxPower = Utils.get<Boolean>(options, "includeTxPower", false)
+    // The TS options type has always called this includeTxPowerLevel, but only
+    // includeTxPower was read, so the documented option did nothing. Accept both.
+    val includeTxPower = Utils.get<Boolean>(
+      options, "includeTxPowerLevel", Utils.get<Boolean>(options, "includeTxPower", false)
+    )
+    // TX power in the scan response instead of the advertisement: the 31-byte
+    // advertisement is often full (flags + service data + service UUID). Scanners
+    // merge the scan response into the same scan record, so centrals still read it.
+    val txPowerInScanResponse = Utils.get<Boolean>(options, "txPowerInScanResponse", false)
     val advertiseMode = Utils.get<Int>(options, "mode", AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
     val txPowerLevel = Utils.get<Int>(options, "txPowerLevel", AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
     val manufacturerId = Utils.getInt(options, "manufacturerId")
@@ -524,7 +532,16 @@ class ReactNativeMultiBlePeripheralModule(reactContext: ReactApplicationContext)
     }
 
     val advertiseData = advertiseDataBuilder.build()
-    bluetoothLeAdvertiser.startAdvertising(advertiseSettings, advertiseData, advertiseCallbacks[id])
+    if (txPowerInScanResponse) {
+      val scanResponse = AdvertiseData.Builder()
+        .setIncludeDeviceName(false)
+        .setIncludeTxPowerLevel(true)
+        .build()
+      Log.i(NAME, "[server $id] advertising with TX power level $txPowerLevel in the scan response")
+      bluetoothLeAdvertiser.startAdvertising(advertiseSettings, advertiseData, scanResponse, advertiseCallbacks[id])
+    } else {
+      bluetoothLeAdvertiser.startAdvertising(advertiseSettings, advertiseData, advertiseCallbacks[id])
+    }
   }
 
   @ReactMethod
